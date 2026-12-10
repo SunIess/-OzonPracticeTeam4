@@ -88,7 +88,7 @@ private:
 
     double calculate_mean(const std::vector<int>& data) {
         double sum = 0;
-        for (int i = 0; i < data.size(); ++i) {
+        for(unsigned long i = 0; i < data.size(); ++i){
             sum += data[i];
         }
         return sum / data.size();
@@ -97,7 +97,7 @@ private:
     double calculate_stddev(const std::vector<int>& data, double mean) {
         if (data.size() < 2) return 0.0;
         double sum = 0;
-        for (int i = 0; i < data.size(); ++i) {
+        for(unsigned long i = 0; i < data.size(); ++i) {
             sum += (data[i] - mean) * (data[i] - mean);
         }
         return std::sqrt(sum / (data.size() - 1));
