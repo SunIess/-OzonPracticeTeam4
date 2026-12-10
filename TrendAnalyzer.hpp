@@ -32,10 +32,21 @@ public:
         std::vector<TrendItem> trends;
 
         for (const auto& pair : daily_queries) {
-            std::string query = pair.first;
-            std::vector<int> data = pair.second;
+            const std::string& query = pair.first;
+            const std::vector<int>& data = pair.second;
 
-            if (data.empty()) continue;
+            if (query.empty() || data.empty()) continue;
+
+            bool valid = true;
+
+            for (int x : data) {
+                if (x < 0) {
+                    valid = false;
+                    break;
+                }
+            }
+
+            if (!valid) continue;
 
             double mean = calculate_mean(data);
             double stddev = calculate_stddev(data, mean);
