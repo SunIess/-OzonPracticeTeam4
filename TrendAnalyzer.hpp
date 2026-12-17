@@ -1,144 +1,120 @@
 #pragma once
-
 #include <string>
 #include <vector>
 #include <map>
 #include <cmath>
 #include <algorithm>
-#include <iostream>
-
+#include <sstream>
+#include <iomanip>
 struct TrendItem {
     std::string query;
     double score;
-    std::string explanation; 
+    std::string explanation;
+    int start_day = -1;
 };
-
 class TrendAnalyzer {
 private:
-    double lambda;
-    int min_volume;
-    int base_volume;
-    double max_cv;
+    double lambda = 0.231;
+    int min_jump = 5;
+    double jump_ratio = 1.5;
+    int past_days = 3;
+    int confirmation_days = 2;
+    int find_start(const std::vector<int>& data, double& baseline) {
+        int n = static_cast<int>(data.size());
+        if (n < past_days + 1 + confirmation_days) return -1;
+        int start = -1;
+        int growing_days = 0;
+        int min_after = data.back();
+        for (int i = n - 2; i >= past_days; --i) {
+            if (data[i + 1] > data[i]) {
+                growing_days++;
+            }
+            min_after = std::min(min_after, data[i]);
+            int days_after = n - 1 - i;
+            if (days_after < confirmation_days) continue;
+            double mean = 0;
+            for (int j = i - past_days; j < i; ++j) {
+                mean += data[j];
+            }
+            mean /= past_days;
+            double reference = std::max(
+                mean, static_cast<double>(data[i - 1])
+            );
+            if (data[i] < reference * jump_ratio ||
+                data[i] - reference < min_jump) {
+                continue;
+            }
+            if (3.0 * growing_days < 2.0 * days_after) continue;
+            if (min_after < 0.8 * data[i]) continue;
+            if (data.back() <= data[i] ||
+                data.back() <= data[n - 3]) continue;
 
-public:
-    TrendAnalyzer() {
-        lambda = 0.231;
-        min_volume = 5;
-        base_volume = 50;
-        max_cv = 0.2;
+            start = i;
+            baseline = mean;
+        }
+        return start;
     }
+    double calculate_score(const std::vector<int>& data, int start, double baseline) {
+        double score = 0;
+        int n = static_cast<int>(data.size());
+        for (int i = start; i < n; ++i) {
+            int days_ago = n - 1 - i;
+            double weight = std::exp(-lambda * days_ago);
 
-    std::vector<TrendItem> analyze(const std::map<std::string, std::vector<int>>& daily_queries) {
+            score += std::max(0.0, data[i] - baseline) * weight;
+        }
+        return score;
+    }
+    std::string generate_explanation(const std::vector<int>& data, int start, double baseline) {
+        std::ostringstream exp;
+        exp << std::fixed << std::setprecision(1);
+        exp << "Скачок: " << baseline << " -> " << data[start]
+            << " запросов. Сейчас: " << data.back() << ". ";
+        if (baseline > 0) {
+            exp << "Рост относительно спроса до скачка: +"
+                << (data.back() / baseline - 1.0) * 100 << "%. ";
+        } else {
+            exp << "Спрос вырос с нуля. ";
+        }
+
+        exp << "После скачка рост продолжается "
+            << data.size() - 1 - start << " дн.";
+        return exp.str();
+    }
+public:
+    std::vector<TrendItem> analyze(
+        const std::map<std::string, std::vector<int>>& daily_queries) {
         std::vector<TrendItem> trends;
-
         for (const auto& pair : daily_queries) {
             const std::string& query = pair.first;
             const std::vector<int>& data = pair.second;
-
             if (query.empty() || data.empty()) continue;
-
             bool valid = true;
-
             for (int x : data) {
                 if (x < 0) {
                     valid = false;
                     break;
                 }
             }
-
             if (!valid) continue;
-
-            double mean = calculate_mean(data);
-            double stddev = calculate_stddev(data, mean);
-            double cv = 0.0;
-
-            if (mean > 0) {
-                cv = stddev / mean;
-            }
-            if (cv < max_cv && mean > base_volume) {
-                continue; 
-            }
-
-            if (mean < min_volume) {
-                continue;
-            }
-
-            double score = calculate_score(data);
-
-            std::string explanation = generate_explanation(data, cv);
-
+            double baseline = 0;
+            int start = find_start(data, baseline);
+            if (start == -1) continue;
             TrendItem item;
             item.query = query;
-            item.score = score;
-            item.explanation = explanation;
+            item.score = calculate_score(data, start, baseline);
+            item.explanation = generate_explanation(data, start, baseline);
+            item.start_day = start;
             trends.push_back(item);
         }
-
-        std::sort(trends.begin(), trends.end(), [](const TrendItem& a, const TrendItem& b) {
-            return a.score > b.score;
-        });
+        std::sort(trends.begin(), trends.end(),
+            [](const TrendItem& a, const TrendItem& b) {
+                if (a.score != b.score) return a.score > b.score;
+                return a.query < b.query;
+            });
         if (trends.size() > 10) {
             trends.resize(10);
         }
-
         return trends;
-    }
-
-private:
-
-    double calculate_mean(const std::vector<int>& data) {
-        double sum = 0;
-        for(unsigned long i = 0; i < data.size(); ++i){
-            sum += data[i];
-        }
-        return sum / data.size();
-    }
-
-    double calculate_stddev(const std::vector<int>& data, double mean) {
-        if (data.size() < 2) return 0.0;
-        double sum = 0;
-        for(unsigned long i = 0; i < data.size(); ++i) {
-            sum += (data[i] - mean) * (data[i] - mean);
-        }
-        return std::sqrt(sum / (data.size() - 1));
-    }
-
-    double calculate_score(const std::vector<int>& data) {
-        double score = 0.0;
-        int n = data.size();
-        for (int i = 0; i < n; ++i) {
-            int days_ago = n - 1 - i; 
-            double weight = std::exp(-lambda * days_ago); 
-            score += data[i] * weight;
-        }
-        return score;
-    }
-    
-    std::string generate_explanation(const std::vector<int>& data, double cv) {
-        std::string exp = "";
-        int n = data.size();
-        if (n >= 7) {
-            int recent = data[n-1] + data[n-2] + data[n-3];
-            int past = data[n-4] + data[n-5] + data[n-6] + data[n-7];
-            if (past > 0) {
-                double current_avg = recent / 3.0;
-                double past_avg = past / 4.0;
-                double growth = (current_avg / past_avg) - 1.0;
-                
-                if (growth > 0.1) {
-                    int percent = growth * 100;
-                    exp += "Рост за 3 дня: +" + std::to_string(percent) + "%. ";
-                }
-            }
-        }
-        if (cv > 0.5) {
-            exp += " (всплеск). ";
-        }
-
-        if (exp == "") {
-            exp = "Устойчивый рост интереса.";
-        }
-
-        return exp;
     }
 };
