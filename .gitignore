@@ -1,4 +1,5 @@
-
 data/
-product_information.tar.gz
-product_information.tar.gz:Zone.Identifier
+*.tar.gz
+*.o
+trend
+build/
