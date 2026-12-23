@@ -107,4 +107,8 @@ sudo apt update
 sudo apt install -y python3-venv python3-pip
 python3 -m venv .venv
 source .venv/bin/activate
+<<<<<<< HEAD
 pip install duckdb pandas numpy matplotlib
+=======
+pip install duckdb pandas numpy matplotlib
+>>>>>>> 44b01ace51cbdaf797c58bf16e7f78597aa7d920
