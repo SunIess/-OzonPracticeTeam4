@@ -2,8 +2,9 @@ data/
 *.tar.gz
 *.o
 trend
-<<<<<<< HEAD
 build/
-=======
-build/
->>>>>>> 44b01ace51cbdaf797c58bf16e7f78597aa7d920
+!reports/
+!reports/*.png
+!reports/*.csv
+!reports/*.md
+!reports/*.html
