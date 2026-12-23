@@ -1,0 +1,12 @@
+!!!вам нужно будет парочку десятков гигов!!!!
+Для начала хранятся извлеченные файлы у меня в D:\data\user_actions_3_months вы должны изменить сами в коде (мне лень было делать ввод через терминал) 
+1)  python scripts/prepare_data.py 
+создает файлик с которым мы будем работать
+2) g++ -std=c++17 -O2 -o trend main.cpp
+./trend /mnt/d/data/agg_items.csv \
+        /mnt/d/data/product_information.csv \
+        /mnt/d/data/viz
+3) python scripts/visualize.py
+собрали код получили html наглядно виден результат в report
+       С новым годом!!!! 
+(если это вообще кто-то прочет)
