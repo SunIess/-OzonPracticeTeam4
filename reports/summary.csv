@@ -1,0 +1,17 @@
+metric,value,unit
+evaluated_dates_count,16,count
+unique_skus_count,193808,count
+overall_precision_pct,50.00,%
+rolling_precision_pct,52.86,%
+holiday_precision_pct,45.00,%
+regular_precision_pct,53.33,%
+overall_pred_hit_pct,50.00,%
+top1_hit_rate_pct,81.25,%
+days_ge_50_pct,56.25,%
+days_ge_30_pct,81.25,%
+days_zero_pct,0.00,%
+random_baseline_pct,0.01,%
+lift_vs_random_x,9690.40,x
+rolling_dates_count,7,count
+holiday_dates_count,6,count
+regular_dates_count,3,count
